@@ -50,12 +50,18 @@ def main() -> None:
     clf = TabICLClassifier(n_estimators=N_ESTIMATORS)
     clf.fit(build_features(train).to_numpy(dtype=float), train["y"].to_numpy())
     x_test = build_features(test).to_numpy(dtype=float)
-    probs = np.concatenate(
-        [
-            clf.predict_proba(x_test[i : i + PREDICT_BATCH])
-            for i in range(0, len(x_test), PREDICT_BATCH)
-        ]
-    )
+    chunk_dir = RESULTS_DIR / "cache" / "tabicl_chunks"
+    chunk_dir.mkdir(parents=True, exist_ok=True)
+    chunks = []
+    for i in range(0, len(x_test), PREDICT_BATCH):
+        chunk_file = chunk_dir / f"{i}.npy"
+        if chunk_file.exists():
+            chunks.append(np.load(chunk_file))
+            continue
+        chunk = clf.predict_proba(x_test[i : i + PREDICT_BATCH])
+        np.save(chunk_file, chunk)
+        chunks.append(chunk)
+    probs = np.concatenate(chunks)
     runtime = time.perf_counter() - start
     order = [list(clf.classes_).index(label) for label in (0, 1, 2)]
     out = {

@@ -5,6 +5,7 @@ description = "Benchmark foundation models against FiveThirtyEight SPI soccer pr
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "httpx>=0.28.1",
     "numpy>=1.26",
     "pandas>=2.0",
     "tabicl>=0.1",

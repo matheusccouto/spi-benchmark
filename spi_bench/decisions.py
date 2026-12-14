@@ -3,10 +3,10 @@
 import argparse
 import json
 import os
-import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 
+import httpx
 import numpy as np
 import pandas as pd
 
@@ -18,10 +18,14 @@ MODELS = ("typesafe/jev-1.14", "google/gemini-decision-1")
 QUESTION_ID = "outcome"
 OPTIONS = ("home", "draw", "away")
 OPTION_DESCRIPTIONS = {
-    "home": "the home team (team1) wins",
+    "home": "team1 (the home team) wins the match",
     "draw": "the match ends in a draw",
-    "away": "the away team (team2) wins",
+    "away": "team2 (the away team) wins the match",
 }
+INSTRUCTIONS = (
+    "Predict the result of this soccer match. spi1 and spi2 are the teams' "
+    "strength ratings; proj_score1 and proj_score2 are their expected goals."
+)
 CACHE_DIR = RESULTS_DIR / "cache"
 TIMEOUT = 60
 
@@ -46,7 +50,11 @@ def build_payload(model: str, state: dict[str, object]) -> dict[str, object]:
         "model": model,
         "state": state,
         "questions": {
-            QUESTION_ID: {"type": "choice", "options": OPTION_DESCRIPTIONS},
+            QUESTION_ID: {
+                "type": "choice",
+                "instructions": INSTRUCTIONS,
+                "criteria": OPTION_DESCRIPTIONS,
+            },
         },
     }
 
@@ -112,19 +120,22 @@ def append_cache(model: str, match_id: str, response: dict[str, object]) -> None
 
 def fetch(model: str, state: dict[str, object], api_key: str) -> dict[str, object]:
     """Call the decisions endpoint for one match and return the raw response."""
-    body = json.dumps(build_payload(model, state)).encode()
-    request = urllib.request.Request(
-        API_URL,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
-        result: dict[str, object] = json.loads(response.read())
-    return result
+    last_error: Exception = RuntimeError("no attempt made")
+    for _ in range(3):
+        try:
+            response = httpx.post(
+                API_URL,
+                json=build_payload(model, state),
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=TIMEOUT,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            last_error = error
+        else:
+            result: dict[str, object] = response.json()
+            return result
+    raise last_error
 
 
 def stratified_sample(test: pd.DataFrame, n: int, seed: int = 42) -> pd.DataFrame:
