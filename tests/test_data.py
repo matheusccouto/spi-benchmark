@@ -19,6 +19,7 @@ def _synthetic() -> pd.DataFrame:
         {
             "date": pd.to_datetime(["2021-01-01", "2021-01-08", "2021-01-15"]),
             "season": [2021, 2021, 2021],
+            "league": ["L", "L", "L"],
             "team1": ["A", "B", "A"],
             "team2": ["B", "A", "B"],
             "score1": [2.0, 0.0, 1.0],

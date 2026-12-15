@@ -34,6 +34,29 @@ Decision sample, 1,000 matches:
 | Gemini Decision | 1.0184 | 0.6100 | 0.2106 | 0.4990 |
 | Jev | 1.2887 | 0.6959 | 0.2495 | 0.4660 |
 
+## Phase 2 results
+
+More rolling aggregates, still only past results: last-10 form,
+attack/defense relative to the league average, league base rates,
+venue-specific form, rest days, form versus season average. The set was
+selected on the 2021-22 season (validation) and evaluated once on the
+test set. TabICL was not rerun in phase 2.
+
+Test set, 11,002 matches:
+
+| model | log loss | Brier | RPS | accuracy |
+|---|---|---|---|---|
+| SPI | 1.0318 | 0.5998 | 0.2056 | 0.5044 |
+| TabPFN (API, full train) | 1.0224 | 0.6132 | 0.2120 | 0.4891 |
+
+Decision sample, 1,000 matches:
+
+| model | log loss | Brier | RPS | accuracy |
+|---|---|---|---|---|
+| SPI | 0.9933 | 0.5936 | 0.2028 | 0.5180 |
+| Gemini Decision | 1.0240 | 0.6128 | 0.2120 | 0.4880 |
+| Jev | 1.2001 | 0.6792 | 0.2413 | 0.4740 |
+
 ## Run
 
 ```bash
