@@ -3,14 +3,18 @@
 import argparse
 import json
 import os
-import urllib.request
-from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
 
+import httpx
 import numpy as np
 import pandas as pd
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
 from spi_bench.data import RESULTS_DIR, ROOT, load_matches, spi_probs, split
+from spi_bench.features import FEATURES, build_features
 from spi_bench.metrics import evaluate
 
 API_URL = "https://openrouter.ai/api/alpha/decisions"
@@ -18,35 +22,39 @@ MODELS = ("typesafe/jev-1.14", "google/gemini-decision-1")
 QUESTION_ID = "outcome"
 OPTIONS = ("home", "draw", "away")
 OPTION_DESCRIPTIONS = {
-    "home": "the home team (team1) wins",
+    "home": "the home team wins the match",
     "draw": "the match ends in a draw",
-    "away": "the away team (team2) wins",
+    "away": "the away team wins the match",
 }
+INSTRUCTIONS = (
+    "Predict the result of a soccer match from recent form statistics. "
+    "home_ppg5 and away_ppg5 are points per game over each team's last 5 "
+    "matches, gf5 and ga5 are goals scored and conceded per game over the "
+    "last 5, home_home_ppg is the home team's points per game at home this "
+    "season, away_away_ppg is the away team's points per game away this "
+    "season, and the _diff fields are home minus away. Return calibrated "
+    "probabilities: avoid 0 or 1 unless an outcome is nearly certain."
+)
 CACHE_DIR = RESULTS_DIR / "cache"
 TIMEOUT = 60
 
 
-def build_state(row: pd.Series) -> dict[str, object]:
-    """Return the pre-match state for one match as a JSON-ready dict."""
-    return {
-        "league": str(row["league"]),
-        "team1": str(row["team1"]),
-        "team2": str(row["team2"]),
-        "home_team": str(row["team1"]),
-        "spi1": float(row["spi1"]),
-        "spi2": float(row["spi2"]),
-        "proj_score1": float(row["proj_score1"]),
-        "proj_score2": float(row["proj_score2"]),
-    }
+def build_state(row: pd.Series) -> dict[str, float]:
+    """Return the form features of one match as a JSON-ready state."""
+    return {name: round(float(row[name]), 2) for name in FEATURES}
 
 
-def build_payload(model: str, state: dict[str, object]) -> dict[str, object]:
+def build_payload(model: str, state: dict[str, float]) -> dict[str, object]:
     """Return one decisions request with a single Choice question."""
     return {
         "model": model,
         "state": state,
         "questions": {
-            QUESTION_ID: {"type": "choice", "options": OPTION_DESCRIPTIONS},
+            QUESTION_ID: {
+                "type": "choice",
+                "instructions": INSTRUCTIONS,
+                "criteria": OPTION_DESCRIPTIONS,
+            },
         },
     }
 
@@ -88,7 +96,7 @@ def parse_probabilities(response: Mapping[str, object]) -> np.ndarray:
 
 def cache_path(model: str) -> Path:
     """Return the JSONL cache file for a model."""
-    return CACHE_DIR / f"{model.replace('/', '_')}.jsonl"
+    return CACHE_DIR / f"{model.replace('/', '_')}_form.jsonl"
 
 
 def load_cache(model: str) -> dict[str, dict[str, object]]:
@@ -110,21 +118,24 @@ def append_cache(model: str, match_id: str, response: dict[str, object]) -> None
         handle.write(json.dumps({"match_id": match_id, "response": response}) + "\n")
 
 
-def fetch(model: str, state: dict[str, object], api_key: str) -> dict[str, object]:
+def fetch(model: str, state: dict[str, float], api_key: str) -> dict[str, object]:
     """Call the decisions endpoint for one match and return the raw response."""
-    body = json.dumps(build_payload(model, state)).encode()
-    request = urllib.request.Request(
-        API_URL,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
-        result: dict[str, object] = json.loads(response.read())
-    return result
+    last_error: Exception = RuntimeError("no attempt made")
+    for _ in range(3):
+        try:
+            response = httpx.post(
+                API_URL,
+                json=build_payload(model, state),
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=TIMEOUT,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            last_error = error
+        else:
+            result: dict[str, object] = response.json()
+            return result
+    raise last_error
 
 
 def stratified_sample(test: pd.DataFrame, n: int, seed: int = 42) -> pd.DataFrame:
@@ -161,34 +172,40 @@ def main(argv: list[str] | None = None) -> None:
     """Score a stratified test sample with one decision model."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=MODELS, default=MODELS[0])
-    parser.add_argument("--sample", type=int, default=300)
+    parser.add_argument("--sample", type=int, default=1000)
     args = parser.parse_args(argv)
 
     key = api_key()
-    _, test = split(load_matches())
+    matches = load_matches()
+    features = build_features(matches)
+    _, test = split(matches)
     sample = stratified_sample(test, args.sample)
     cached = load_cache(args.model)
     probs = []
-    for match_id, row in sample.iterrows():
+    for match_id, _row in sample.iterrows():
         response = cached.get(str(match_id))
         if response is None:
             if not key:
                 msg = "OPENROUTER_API_KEY is not set and the cache is incomplete"
                 raise RuntimeError(msg)
-            response = fetch(args.model, build_state(row), key)
+            response = fetch(args.model, build_state(features.loc[match_id]), key)
             append_cache(args.model, str(match_id), response)
         probs.append(parse_probabilities(response))
 
     y = sample["y"].to_numpy()
+    prob_array = np.array(probs)
+    slug = args.model.replace("/", "_")
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    np.save(RESULTS_DIR / f"{slug}_probs.npy", prob_array)
     out = {
         "model": args.model,
         "n": len(sample),
-        "metrics": evaluate(y, np.array(probs)),
+        "instructions": INSTRUCTIONS,
+        "sample_ids": [int(i) for i in sample.index],
+        "metrics": evaluate(y, prob_array),
         "spi_metrics": evaluate(y, spi_probs(sample)),
     }
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = RESULTS_DIR / f"{args.model.replace('/', '_')}.json"
-    out_path.write_text(json.dumps(out, indent=2) + "\n")
+    (RESULTS_DIR / f"{slug}.json").write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))  # noqa: T201
 
 

@@ -3,8 +3,9 @@ name = "spi-bench"
 version = "0.1.0"
 description = "Benchmark foundation models against FiveThirtyEight SPI soccer predictions."
 readme = "README.md"
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.14,<3.15"
 dependencies = [
+    "httpx>=0.28.1",
     "numpy>=1.26",
     "pandas>=2.0",
     "tabicl>=0.1",
@@ -27,6 +28,7 @@ packages = ["spi_bench"]
 
 [tool.ruff]
 line-length = 100
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -35,6 +37,7 @@ ignore = [
     "CPY001", # no license headers in a private experiment
     "D203",   # 1 blank line before class docstring, conflicts with D211
     "D213",   # multi-line docstring summary position, conflicts with D212
+    "ISC001", # single-line implicit string concat conflicts with the formatter
 ]
 
 [tool.ruff.lint.per-file-ignores]
