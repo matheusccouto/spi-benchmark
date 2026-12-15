@@ -1,7 +1,7 @@
 {
   "model": "google/gemini-decision-1",
   "n": 1000,
-  "instructions": "Predict the result of a soccer match from recent form statistics. home_ppg5 and away_ppg5 are points per game over each team's last 5 matches, gf5 and ga5 are goals scored and conceded per game over the last 5, home_home_ppg is the home team's points per game at home this season, away_away_ppg is the away team's points per game away this season, and the _diff fields are home minus away. Return calibrated probabilities: avoid 0 or 1 unless an outcome is nearly certain.",
+  "instructions": "Predict the result of a soccer match from recent form statistics. ppg5, gf5 and ga5 are points, goals scored and goals conceded per game over each team's last 5 matches; ppg10 is points per game over the last 10. attack10 and defense10 are goals scored and conceded per game over the last 10, divided by the league's average goals per game. league_home_win_rate, league_draw_rate and league_avg_goals describe the league so far this season. home_home_ppg5 is the home team's points per game in its last 5 home matches, away_away_ppg5 the away team's in its last 5 away matches. rest_days are days since each team's previous match. form_delta is last-5 points per game minus the team's season average. The _diff fields are home minus away. Return calibrated probabilities: avoid 0 or 1 unless an outcome is nearly certain.",
   "sample_ids": [
     61976,
     62679,
@@ -1005,10 +1005,10 @@
     63192
   ],
   "metrics": {
-    "log_loss": 1.018381118107114,
-    "brier": 0.610016266560802,
-    "rps": 0.21055686904122842,
-    "accuracy": 0.499
+    "log_loss": 1.0239532497073123,
+    "brier": 0.6127537416760696,
+    "rps": 0.21199347811407307,
+    "accuracy": 0.488
   },
   "spi_metrics": {
     "log_loss": 0.9933069418324245,

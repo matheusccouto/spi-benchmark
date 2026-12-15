@@ -28,12 +28,18 @@ OPTION_DESCRIPTIONS = {
 }
 INSTRUCTIONS = (
     "Predict the result of a soccer match from recent form statistics. "
-    "home_ppg5 and away_ppg5 are points per game over each team's last 5 "
-    "matches, gf5 and ga5 are goals scored and conceded per game over the "
-    "last 5, home_home_ppg is the home team's points per game at home this "
-    "season, away_away_ppg is the away team's points per game away this "
-    "season, and the _diff fields are home minus away. Return calibrated "
-    "probabilities: avoid 0 or 1 unless an outcome is nearly certain."
+    "ppg5, gf5 and ga5 are points, goals scored and goals conceded per game "
+    "over each team's last 5 matches; ppg10 is points per game over the "
+    "last 10. attack10 and defense10 are goals scored and conceded per "
+    "game over the last 10, divided by the league's average goals per "
+    "game. league_home_win_rate, league_draw_rate and league_avg_goals "
+    "describe the league so far this season. home_home_ppg5 is the home "
+    "team's points per game in its last 5 home matches, away_away_ppg5 "
+    "the away team's in its last 5 away matches. rest_days are days since "
+    "each team's previous match. form_delta is last-5 points per game "
+    "minus the team's season average. The _diff fields are home minus "
+    "away. Return calibrated probabilities: avoid 0 or 1 unless an "
+    "outcome is nearly certain."
 )
 CACHE_DIR = RESULTS_DIR / "cache"
 TIMEOUT = 60
@@ -96,7 +102,7 @@ def parse_probabilities(response: Mapping[str, object]) -> np.ndarray:
 
 def cache_path(model: str) -> Path:
     """Return the JSONL cache file for a model."""
-    return CACHE_DIR / f"{model.replace('/', '_')}_form.jsonl"
+    return CACHE_DIR / f"{model.replace('/', '_')}_form_v3.jsonl"
 
 
 def load_cache(model: str) -> dict[str, dict[str, object]]:
