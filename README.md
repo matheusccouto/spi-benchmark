@@ -56,10 +56,17 @@ positive means worse than SPI.
 | Perpetual (control) | 1.1198 | 0.6624 | 0.2314 | 0.4641 | +0.117 [+0.106, +0.128] |
 | Jev | 1.2494 | 0.7048 | 0.2536 | 0.4533 | +0.247 [+0.231, +0.262] |
 
-TabPFN runs via the Prior Labs API on the full train set. The API does
-not report which checkpoint it serves, so this report does not name a
-TabPFN version. TabICL ran locally with phase 1 features and a
-10,000-row context cap (hardware limit). The decision models answered
+TabPFN runs via the Prior Labs API on the full train set, and it was
+TabPFN-4 throughout. An earlier version of this report didn't name a
+version, because the client doesn't report which checkpoint it serves.
+We checked it directly in round 2: requesting TabPFN-4 explicitly
+returned probabilities identical to the default in all three validation
+seasons, maximum difference 0.0, and the Prior Labs docs say the API
+has served TabPFN-4 by default since client 0.11.0, while this repo
+pins 0.11.5. Version 3 scored 0.0042 worse in aggregate, so the
+generation change had already been collected. TabICL ran locally with
+phase 1 features and a 10,000-row context cap (hardware limit). The
+decision models answered
 one call per match, zero-shot, from the numeric features alone.
 Perpetual is the control: a classic gradient boosting machine with no
 hyperparameters, on the same features, at its documented budget of 1.0.
@@ -161,6 +168,55 @@ in `results/` (`tabpfn_ratings.json`, `tabpfn_ratings_xg.json`,
 code is not in this repo yet. It was written for exploration, it does
 not pass the repo's lint and type checks, and landing it properly
 deserves its own cleanup rather than a ride-along in a correction.
+
+## Round 2: using TabPFN better didn't close the gap
+
+The last round tried to close what remains by using the model better,
+rather than by adding more features of the same kind. Nothing worked,
+which is itself the finding: we weren't calling the API wrong.
+
+Everything ran on rolling validation across 2019-20, 2020-21 and
+2021-22, on the clean set, always training only on the past. The test
+set wasn't touched again. The reference was the 115-feature arm above,
+which made 1.0164, 1.0222 and 1.0163 in those seasons against SPI's
+1.0158, 1.0213 and 1.0170. It already lives in a technical tie with
+SPI outside the test set, which fits the +0.0014 we saw there.
+
+Thinking mode was the main hope and it didn't deliver. At micro effort,
+with the frozen features plus the date column, it moved log loss by
++0.0008, -0.0009 and +0.0006. The paired intervals exclude zero in all
+three seasons, but the sign flips, and that's configuration noise
+rather than signal, so larger efforts weren't worth the API budget.
+Context curation didn't help either, because the full context is
+already the best context: cutting old seasons, balancing leagues and
+weighting by recency only removed information the ratings still use.
+Pruning to 39 features hurt in all three seasons, so the collinear 115
+aren't diluting anything that matters. Reformulating the target didn't
+help, since predicting each side's goals and converting through
+Poisson loses the calibration the classifier has for free, and
+calibration learned from earlier seasons, global, per league or per
+xG coverage, hurt in 2021-22. That's what you'd expect from a model
+that comes out calibrated.
+
+The only idea that gained anything consistently was averaging three
+seeds, and the gain was 0.0001. That isn't a reason to reopen the test
+set. An expected gain of 0.0001 against a hole of about 0.005 isn't a
+hypothesis, it's an excuse to look again.
+
+Prior Labs' Autofit wasn't usable here, for method reasons rather than
+quality ones. Its agent runs only in Claude Code, time becomes a
+single holdout instead of rolling multi-season validation, and its
+transforms can't rebuild online ratings that update inside the
+validation period.
+
+So the model side is exhausted. TabPFN-4 was already the default,
+Thinking didn't find a better configuration than its own, and the full
+context with every feature beat every curation we tried. What remains
+is information that isn't in this dataset, with squad data the only
+lever we've identified at the right size. Numbers for every idea, per
+season and pooled, are in `results/tabpfn_round2_usage.json`. The
+per-arm validation probabilities and exploration scripts aren't in this
+repo, for the same reason the ratings code isn't.
 
 ## Limitations
 
