@@ -1,4 +1,4 @@
-"""Rolling form features built from past results only. No SPI columns."""
+"""The 115 frozen features: rolling form, own ratings, past xG. No SPI columns."""
 
 from collections import defaultdict, deque
 from typing import cast
@@ -6,6 +6,7 @@ from typing import cast
 import pandas as pd
 
 from spi_bench.data import SPLIT_DATE
+from spi_bench.ratings import build_ratings, build_table, build_venue, build_xg
 
 WINDOW = 5
 
@@ -38,8 +39,6 @@ FEATURES = [
     "home_form_delta",
     "away_form_delta",
 ]
-
-ADDED_FEATURES = FEATURES[11:]
 
 
 def _points(goals_for: float, goals_against: float) -> int:
@@ -166,3 +165,11 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     features = pd.DataFrame.from_dict(records, orient="index").reindex(df.index)
     pre_split = features[df["date"] < SPLIT_DATE]
     return features.fillna(pre_split.mean(numeric_only=True))[FEATURES]
+
+
+def build_all(df: pd.DataFrame) -> pd.DataFrame:
+    """Return the frozen 115-feature matrix, imputed with train-period means."""
+    base = pd.concat([build_features(df), build_ratings(df)], axis=1)
+    matrix = pd.concat([base, build_venue(df), build_table(df, base), build_xg(df)], axis=1)
+    means = matrix[df["date"] < SPLIT_DATE].mean(numeric_only=True)
+    return matrix.fillna(means)

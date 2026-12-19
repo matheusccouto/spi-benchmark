@@ -1,16 +1,12 @@
 [project]
 name = "spi-bench"
 version = "0.1.0"
-description = "Benchmark foundation models against FiveThirtyEight SPI soccer predictions."
+description = "TabPFN-4 with own ratings and past xG against FiveThirtyEight SPI."
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
-    "httpx>=0.28.1",
     "numpy>=1.26",
     "pandas>=2.0",
-    "perpetual>=2.6.2",
-    "scipy>=1.18.1",
-    "tabicl>=0.1",
     "tabpfn-client>=0.11.5",
 ]
 

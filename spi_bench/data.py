@@ -15,34 +15,6 @@ DATA_FILE = ROOT / "data" / "spi_matches.csv"
 RESULTS_DIR = ROOT / "results"
 SPLIT_DATE = pd.Timestamp("2022-08-01")
 
-PRE_MATCH_COLUMNS = [
-    "season",
-    "date",
-    "league_id",
-    "league",
-    "team1",
-    "team2",
-    "spi1",
-    "spi2",
-    "prob1",
-    "prob2",
-    "probtie",
-    "proj_score1",
-    "proj_score2",
-    "importance1",
-    "importance2",
-]
-POST_MATCH_COLUMNS = [
-    "score1",
-    "score2",
-    "xg1",
-    "xg2",
-    "nsxg1",
-    "nsxg2",
-    "adj_score1",
-    "adj_score2",
-]
-
 
 def download(path: Path = DATA_FILE) -> Path:
     """Download the dataset to the given path and return it."""
@@ -64,6 +36,11 @@ def load_matches(path: Path = DATA_FILE) -> pd.DataFrame:
         default=2,
     )
     return played
+
+
+def clean_mask(df: pd.DataFrame) -> np.ndarray:
+    """Return matches where SPI published a 90-minute result, not advancement."""
+    return df["probtie"].to_numpy() != 0
 
 
 def split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:

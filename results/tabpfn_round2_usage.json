@@ -1,1 +1,141 @@
-{"client_version":"0.11.5","conclusion":"The model side is exhausted. Averaging three seeds gained 0.0001, which isn't a reason to reopen the test set. What remains is information that isn't in this dataset, with squad data the only lever we've identified at the right size.","log_loss_diff_vs_base115":{"average_before_softmax":{"per_season":[0.0,0.0,0.0],"pooled":0.0},"balance_probabilities":{"per_season":[0.0237,0.0222,0.0301],"pooled":0.0256},"calibration_coverage":{"per_season":[-0.0001,0.0007],"pooled":0.0003},"calibration_global":{"per_season":[-0.0001,0.0006],"pooled":0.0003},"calibration_league":{"per_season":[0.0002,0.0009],"pooled":0.0006},"goal_difference_5_classes":{"per_season":[0.0006,0.0003,0.0001],"pooled":0.0003},"goals_regression_poisson":{"per_season":[0.0021,0.0006,0.0057],"pooled":0.0029},"league_balanced_context":{"per_season":[0.0,0.0002,0.0003],"pooled":0.0002},"lean39":{"per_season":[0.0003,0.0004,0.0013],"pooled":0.0007},"note":"Negative is better. Calibration ideas have two seasons, since the temperatures come from earlier seasons only.","recent3y_only":{"per_season":[0.0002,0.0003,0.0005],"pooled":0.0004},"seed_avg3":{"per_season":[-0.0,-0.0001,-0.0001],"pooled":-0.0001},"thinking_micro":{"per_season":[0.0008,-0.0009,0.0006],"pooled":0.0002},"v3":{"per_season":[0.0049,0.005,0.0029],"pooled":0.0042},"weight_recency":{"per_season":[0.0001,-0.0002,0.0001],"pooled":0.0}},"protocol":"Rolling validation across 2019-20, 2020-21 and 2021-22, clean set (probtie = 0 removed), training only on the past. The test set was not evaluated again in this round.","raw_outputs":"Per-arm validation probabilities and the exploration scripts are not in this repo, for the same reason the ratings code isn't: they were written for exploration and don't pass the repo's checks.","seasons":{"2019-20":{"base115_log_loss":1.0164,"n_clean":9521,"spi_log_loss":1.0158},"2020-21":{"base115_log_loss":1.0222,"n_clean":10997,"spi_log_loss":1.0213},"2021-22":{"base115_log_loss":1.0163,"n_clean":12046,"spi_log_loss":1.017}},"thinking_note":"Micro effort, frozen 115 features plus the date column, log loss metric, time blocks in the internal validation. The paired intervals exclude zero in all three seasons but the sign flips, which is configuration noise rather than signal, so larger efforts weren't worth the API budget.","version_verification":{"finding":"The benchmark ran TabPFN-4 throughout.","how":"Requesting TabPFN-4 explicitly (v4_default) returned probabilities identical to the default in all three validation seasons, maximum difference 0.0, and the Prior Labs docs say the API has served TabPFN-4 by default since client 0.11.0. This repo pins tabpfn-client 0.11.5.","v3_pooled_diff_vs_base":0.00421},"what":"Round 2: trying to close the remaining gap by using TabPFN better, with the 115-feature ratings plus past-xG arm as the reference. Nothing worked."}
+{
+  "client_version": "0.11.5",
+  "conclusion": "The model side is exhausted. Averaging three seeds gained 0.0001, which isn't a reason to reopen the test set. What remains is information that isn't in this dataset, with squad data the only lever we've identified at the right size.",
+  "log_loss_diff_vs_base115": {
+    "average_before_softmax": {
+      "per_season": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pooled": 0.0
+    },
+    "balance_probabilities": {
+      "per_season": [
+        0.0237,
+        0.0222,
+        0.0301
+      ],
+      "pooled": 0.0256
+    },
+    "calibration_coverage": {
+      "per_season": [
+        -0.0001,
+        0.0007
+      ],
+      "pooled": 0.0003
+    },
+    "calibration_global": {
+      "per_season": [
+        -0.0001,
+        0.0006
+      ],
+      "pooled": 0.0003
+    },
+    "calibration_league": {
+      "per_season": [
+        0.0002,
+        0.0009
+      ],
+      "pooled": 0.0006
+    },
+    "goal_difference_5_classes": {
+      "per_season": [
+        0.0006,
+        0.0003,
+        0.0001
+      ],
+      "pooled": 0.0003
+    },
+    "goals_regression_poisson": {
+      "per_season": [
+        0.0021,
+        0.0006,
+        0.0057
+      ],
+      "pooled": 0.0029
+    },
+    "league_balanced_context": {
+      "per_season": [
+        0.0,
+        0.0002,
+        0.0003
+      ],
+      "pooled": 0.0002
+    },
+    "lean39": {
+      "per_season": [
+        0.0003,
+        0.0004,
+        0.0013
+      ],
+      "pooled": 0.0007
+    },
+    "note": "Negative is better. Calibration ideas have two seasons, since the temperatures come from earlier seasons only.",
+    "recent3y_only": {
+      "per_season": [
+        0.0002,
+        0.0003,
+        0.0005
+      ],
+      "pooled": 0.0004
+    },
+    "seed_avg3": {
+      "per_season": [
+        -0.0,
+        -0.0001,
+        -0.0001
+      ],
+      "pooled": -0.0001
+    },
+    "thinking_micro": {
+      "per_season": [
+        0.0008,
+        -0.0009,
+        0.0006
+      ],
+      "pooled": 0.0002
+    },
+    "v3": {
+      "per_season": [
+        0.0049,
+        0.005,
+        0.0029
+      ],
+      "pooled": 0.0042
+    },
+    "weight_recency": {
+      "per_season": [
+        0.0001,
+        -0.0002,
+        0.0001
+      ],
+      "pooled": 0.0
+    }
+  },
+  "protocol": "Rolling validation across 2019-20, 2020-21 and 2021-22, clean set (probtie = 0 removed), training only on the past. The test set was not evaluated again in this round.",
+  "seasons": {
+    "2019-20": {
+      "base115_log_loss": 1.0164,
+      "n_clean": 9521,
+      "spi_log_loss": 1.0158
+    },
+    "2020-21": {
+      "base115_log_loss": 1.0222,
+      "n_clean": 10997,
+      "spi_log_loss": 1.0213
+    },
+    "2021-22": {
+      "base115_log_loss": 1.0163,
+      "n_clean": 12046,
+      "spi_log_loss": 1.017
+    }
+  },
+  "thinking_note": "Micro effort, frozen 115 features plus the date column, log loss metric, time blocks in the internal validation. The paired intervals exclude zero in all three seasons but the sign flips, which is configuration noise rather than signal, so larger efforts weren't worth the API budget.",
+  "version_verification": {
+    "finding": "The benchmark ran TabPFN-4 throughout.",
+    "how": "Requesting TabPFN-4 explicitly (v4_default) returned probabilities identical to the default in all three validation seasons, maximum difference 0.0, and the Prior Labs docs say the API has served TabPFN-4 by default since client 0.11.0. This repo pins tabpfn-client 0.11.5.",
+    "v3_pooled_diff_vs_base": 0.00421
+  },
+  "what": "Round 2: trying to close the remaining gap by using TabPFN better, with the 115-feature ratings plus past-xG arm as the reference. Nothing worked."
+}

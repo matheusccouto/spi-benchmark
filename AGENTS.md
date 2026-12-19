@@ -2,6 +2,5 @@
 
 - Python, managed with `uv`. Lint: `ruff check` with `select = ["ALL"]`. Types: `ty check`. Tests: `pytest`.
 - Minimal code, few comments, no speculative abstractions. Readability first.
-- Pre-match columns only as features. Post-match columns are leakage; see `spi_bench/data.py` and the guard test.
-- Every model arm reports through `spi_bench.metrics` and writes JSON to `results/`.
-- Decision API calls are cached under `results/cache/`; never re-pay for a cached match.
+- No SPI-derived columns or `adj_score` as inputs. Scores and xG enter only through earlier dates; same-date matches never see each other.
+- The clean test set (`probtie != 0`) is the headline. Select on validation, evaluate the test set once.

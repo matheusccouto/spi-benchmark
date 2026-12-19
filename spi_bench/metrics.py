@@ -38,3 +38,16 @@ def evaluate(y: np.ndarray, probs: np.ndarray) -> dict[str, float]:
         "rps": rps(y, probs),
         "accuracy": accuracy(y, probs),
     }
+
+
+def bootstrap_ci(y: np.ndarray, probs: np.ndarray, ref: np.ndarray) -> dict:
+    """Return the paired bootstrap 95% interval for the log loss difference."""
+
+    def rows(p: np.ndarray) -> np.ndarray:
+        return -np.log(np.clip(p, EPS, 1.0)[np.arange(len(y)), y])
+
+    diff = rows(probs) - rows(ref)
+    rng = np.random.default_rng(42)
+    means = np.array([diff[rng.integers(0, len(y), len(y))].mean() for _ in range(2000)])
+    lo, hi = np.percentile(means, [2.5, 97.5])
+    return {"mean": float(diff.mean()), "ci95": [float(lo), float(hi)]}
