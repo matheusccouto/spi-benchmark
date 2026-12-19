@@ -5,7 +5,10 @@ minimal information, match FiveThirtyEight's SPI, a hand-crafted soccer
 model refined over years?
 
 Short answer: no. They get close, and with proper team ratings they get
-very close, but SPI still leads on every metric.
+very close, but SPI still leads every minimal-setup model on every
+metric. The closest follow-up, which adds past xG on top of those
+ratings, ties SPI on log loss and edges it on accuracy while staying
+behind on Brier and RPS.
 
 ## Correction (2026-12-19)
 
@@ -81,12 +84,12 @@ superiority.
    control, a strong classic GBM on identical features, trails SPI by
    0.117 and sits far behind TabPFN on the same inputs.
 
-## Follow-up: how close can ratings get?
+## Follow-up: how close can ratings and past xG get?
 
 The main comparison deliberately withheld any notion of team strength.
 A follow-up asked what happens when the model gets proper ratings built
-from the same dataset, still with no xG, no external data and no
-SPI-derived columns.
+from the same dataset, with no external data and no SPI-derived
+columns. A second arm then added past xG on top of those ratings.
 
 The ratings arm adds Elo with home advantage and margin of victory,
 Poisson-style attack and defense ratings, schedule-adjusted form, table
@@ -98,13 +101,49 @@ results with the same strict date cutoff. The set was selected on the
 |---|---|---|---|---|---|
 | SPI | 1.0028 | 0.5997 | 0.2056 | 0.5041 | |
 | TabPFN with own ratings | 1.0067 | 0.6022 | 0.2069 | 0.5035 | +0.0038 [+0.0012, +0.0065] |
+| Ratings plus past xG | 1.0042 | 0.6006 | 0.2061 | 0.5079 | +0.0014 [-0.0011, +0.0039] |
 
 Ratings closed most of the deficit, from +0.020 to +0.0038, and nearly
 tied accuracy. The interval is narrow because the two models agree
-closely match by match, so the remaining gap is well measured: SPI
-still leads on all four metrics. What is missing looks like information
-rather than modeling. SPI had squad and player data; this arm had only
-past scorelines.
+closely match by match, so the remaining gap is well measured: against
+that arm, SPI still leads on all four metrics.
+
+Past xG bought a genuine statistical tie, not a win. The xG arm adds
+Poisson-style ratings updated from `xg1` and `xg2` in earlier matches,
+115 features in total. Its log loss interval against SPI includes
+zero, so neither a win nor a loss can be claimed. Against the ratings
+arm, which is the comparison that says whether xG itself earned
+anything, the gain is -0.0024 [-0.0039, -0.0008]: real, and small.
+Accuracy moved ahead of SPI, 0.5079 against 0.5041, while Brier and
+RPS stayed behind. The model picks the right outcome more often and
+still calibrates a touch worse. On the full 11,002 matches the arm
+scores 1.0040 against SPI's 1.0318, which is the knockout artifact
+talking again, not superiority.
+
+Only xG from earlier dates enters, under the same strict cutoff, and a
+guard check corrupts all xG from a date onward and confirms that no
+feature on or before that date moves. Current-match xG would be
+leakage; past xG is ordinary pre-match information, of the same kind as
+the past goals the main comparison already uses. It was excluded
+earlier for experimental purity, since it comes from event data SPI
+also had, not because it leaks. `adj_score` stayed out entirely, as
+did every SPI-derived column, and `nsxg` was tested on validation and
+didn't win. Eight variants were selected on the 2021-22 season, where
+the winner made 1.0163 on the clean set against SPI's 1.0170, then the
+set was frozen and the test run once.
+
+Coverage is the arm's weak point. Only 55.6% of matches have xG, in
+validation and test alike, and the absence is nearly binary by league.
+The xG ratings update only when xG exists, uncovered teams stay at the
+league average, coverage features tell the model so, and imputation
+used train-period means. The gain didn't concentrate where you would
+expect: -0.0026 where both teams had coverage, -0.0022 elsewhere,
+which suggests part of it comes from the coverage signal itself and
+from partial coverage through European competitions.
+
+What is missing still looks like information rather than modeling. SPI
+had squad and player data; these arms had past scorelines, and then
+past xG on top.
 
 Gemini Decision 2 told the same story from the other side. It ran only
 on the 1,000-match stratified sample (seed 42), 996 matches after
@@ -116,17 +155,23 @@ base rates and rest, it scored 1.0074 (+0.012, interval [-0.0003,
 generation did not. At this sample size the interval touches zero, so
 the distilled arm supports neither a tie nor a confident loss.
 
-Result files for both follow-up arms, including raw probabilities, are
-in `results/` (`tabpfn_ratings.json`,
-`google_gemini-decision-2_sample.json`). The ratings exploration code is
-not in this repo yet. It was written for exploration, it does not pass
-the repo's lint and type checks, and landing it properly deserves its
-own cleanup rather than a ride-along in a correction.
+Result files for the follow-up arms, including raw probabilities, are
+in `results/` (`tabpfn_ratings.json`, `tabpfn_ratings_xg.json`,
+`google_gemini-decision-2_sample.json`). The ratings and xG exploration
+code is not in this repo yet. It was written for exploration, it does
+not pass the repo's lint and type checks, and landing it properly
+deserves its own cleanup rather than a ride-along in a correction.
 
 ## Limitations
 
 - SPI was built with richer inputs (player data, transfer values) that
-  this benchmark deliberately withholds from the challengers.
+  this benchmark deliberately withholds from the challengers. About
+  0.005 of log loss still separates the past-xG arm from passing SPI
+  with confidence, and squad data is the only lever we've identified
+  at that size. That's a statement about where the information sits,
+  not a promise that adding it would close the gap.
+- Past xG covers only 55.6% of matches, nearly binary by league, so
+  that arm's number mixes a real xG signal with a coverage signal.
 - Removing the 50 knockout matches is the cleanest fix available, but
   it does mean the test set no longer covers those competitions. A
   declared probability clip would be an alternative; it would not
@@ -170,5 +215,7 @@ above; the temperatures themselves do not.
 
 https://web.archive.org/web/20230615000000id_/https://projects.fivethirtyeight.com/soccer-api/club/spi_matches.csv
 
-Post-match columns are leakage: used only to build the target and the
-rolling form, never as pre-match inputs beyond past results.
+Post-match columns are leakage for the match they belong to. They enter
+only through earlier dates: the target, the rolling form, and, in one
+follow-up arm, past xG. No arm ever sees a match's own score or xG, and
+same-date matches never see each other.
