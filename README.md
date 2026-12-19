@@ -4,76 +4,142 @@ Do today's foundation models, in default mode with minimal setup and
 minimal information, match FiveThirtyEight's SPI, a hand-crafted soccer
 model refined over years?
 
-Short answer: on log loss, yes, statistically they tie. On every other
-metric, SPI still wins, by a small margin.
+Short answer: no. They get close, and with proper team ratings they get
+very close, but SPI still leads on every metric.
+
+## Correction (2026-12-19)
+
+An earlier version of this report said TabPFN, TabICL and Gemini
+Decision statistically tied SPI on log loss. That conclusion was an
+artifact of the dataset, and it does not hold.
+
+Fifty knockout matches in the test set carry `probtie = 0`, because for
+those matches SPI published probabilities of advancement, not of the
+90-minute result. Ten of them drew. Each draw took the maximum clipped
+log loss, which inflated SPI's log loss by 0.029 while the challengers,
+which never predict exactly zero, barely moved. Brier, RPS and accuracy
+hardly feel those ten matches, and they had SPI ahead all along.
+
+The tables below use the clean test set, with those 50 matches removed.
+The full-set numbers appear once, as a note, so the size of the artifact
+stays visible.
 
 ## Method
 
 - SPI probabilities are the yardstick only, never an input.
-- Every model gets the same features: rolling aggregates of past
-  results (form over the last 5 and 10 matches, attack and defense
-  relative to the league average, league base rates, venue form, rest
-  days), built with a strict date cutoff. No leakage, no SPI columns,
-  no team or league names, no dates, so decision models cannot recall
-  matches from training.
-- One date cut: train before 2022-08-01, test from 2022-08-01
-  (11,002 matches). All models below are scored on the full test set.
-- Feature set was selected on the 2021-22 season and evaluated once on
+- Every model in the main comparison gets the same features: rolling
+  aggregates of past results (form over the last 5 and 10 matches,
+  attack and defense relative to the league average, league base rates,
+  venue form, rest days), built with a strict date cutoff. No leakage,
+  no SPI columns, no team or league names, no dates, so decision models
+  cannot recall matches from training.
+- One date cut: train before 2022-08-01, test from 2022-08-01. The test
+  set has 11,002 matches, 10,952 after removing the knockout artifact.
+- Feature sets were selected on the 2021-22 season and evaluated once on
   the test set. Every model saves its raw probabilities in `results/`.
 
 ## Results
 
-Test set, 11,002 matches. The last column is the log loss difference
-against SPI with a paired bootstrap 95% confidence interval: negative
-is better than SPI, and an interval containing zero is a tie.
+Clean test set, 10,952 matches. The last column is the log loss
+difference against SPI with a paired bootstrap 95% confidence interval:
+positive means worse than SPI.
 
 | model | log loss | Brier | RPS | accuracy | log loss vs SPI |
 |---|---|---|---|---|---|
-| SPI | 1.0318 | 0.5998 | 0.2056 | 0.5044 | |
-| TabPFN | 1.0224 | 0.6132 | 0.2120 | 0.4891 | -0.009 [-0.029, +0.008] |
-| TabICL | 1.0347 | 0.6213 | 0.2158 | 0.4821 | +0.003 [-0.017, +0.021] |
-| Gemini Decision | 1.0441 | 0.6270 | 0.2182 | 0.4719 | +0.012 [-0.009, +0.030] |
-| Perpetual (control) | 1.1192 | 0.6621 | 0.2314 | 0.4642 | +0.088 [+0.065, +0.109] |
-| Jev | 1.2487 | 0.7044 | 0.2535 | 0.4536 | +0.217 [+0.191, +0.240] |
+| SPI | 1.0028 | 0.5997 | 0.2056 | 0.5041 | |
+| TabPFN | 1.0227 | 0.6134 | 0.2120 | 0.4889 | +0.020 [+0.016, +0.024] |
+| TabICL | 1.0350 | 0.6215 | 0.2159 | 0.4816 | +0.032 [+0.027, +0.037] |
+| Gemini Decision 1 | 1.0444 | 0.6273 | 0.2183 | 0.4715 | +0.042 [+0.036, +0.047] |
+| Perpetual (control) | 1.1198 | 0.6624 | 0.2314 | 0.4641 | +0.117 [+0.106, +0.128] |
+| Jev | 1.2494 | 0.7048 | 0.2536 | 0.4533 | +0.247 [+0.231, +0.262] |
 
-TabPFN runs via the Prior Labs API on the full train set. TabICL ran
-locally with phase 1 features and a 10,000-row context cap (hardware
-limit). The decision models answered one call per match, zero-shot,
-from the numeric features alone. Perpetual is the control: a classic
-gradient boosting machine with no hyperparameters, on the same
-features, at its documented budget of 1.0.
+TabPFN runs via the Prior Labs API on the full train set. The API does
+not report which checkpoint it serves, so this report does not name a
+TabPFN version. TabICL ran locally with phase 1 features and a
+10,000-row context cap (hardware limit). The decision models answered
+one call per match, zero-shot, from the numeric features alone.
+Perpetual is the control: a classic gradient boosting machine with no
+hyperparameters, on the same features, at its documented budget of 1.0.
+
+On the full 11,002 matches, SPI scores 1.0318 and TabPFN 1.0224. That
+apparent TabPFN lead is the ten knockout draws, not match-by-match
+superiority.
 
 ## What the numbers say
 
-1. **Log loss is a tie at the top.** TabPFN, TabICL and Gemini Decision
-   are statistically indistinguishable from SPI. TabPFN has the best
-   point estimate, but its interval includes zero, so this benchmark
-   does not establish that it beats SPI.
-2. **SPI still wins Brier, RPS and accuracy against every model.**
-   The remaining gap is not explained by calibration (next point).
-3. **Calibration is not the gap for the leaders.** One temperature per
+1. **SPI wins every metric against every minimal-setup model.** The
+   closest challenger, TabPFN, trails by 0.020 of log loss, and the
+   interval is nowhere near zero. The gap is small, but it is real.
+2. **Calibration is not the gap for the leaders.** One temperature per
    model, fitted on the 2021-22 season and applied to the test set,
-   moves TabPFN from 1.0224 to 1.0225 and Gemini from 1.0441 to 1.0420.
-   Both were already calibrated. For Jev (temperature 4.8) and
-   Perpetual (2.8), overconfidence was most of the deficit: they
-   improve to 1.0635 and 1.0420, still behind SPI.
-4. **The features alone do not explain the result.** The control, a
-   strong classic GBM on identical features, is clearly worse than
-   SPI (+0.088, interval excludes zero) and far behind TabPFN on the
-   same inputs. The foundation models extract more from the same
-   minimal information.
+   barely moves TabPFN (temperature 1.006) or Gemini (1.508). Both were
+   already calibrated, and this finding survives the cleaning, since
+   the artifact lived in SPI's column, not in theirs. For Jev
+   (temperature 4.8) and Perpetual (2.8), overconfidence was most of the
+   deficit, and recalibration still leaves them well behind.
+3. **The features alone do not explain the foundation models.** The
+   control, a strong classic GBM on identical features, trails SPI by
+   0.117 and sits far behind TabPFN on the same inputs.
+
+## Follow-up: how close can ratings get?
+
+The main comparison deliberately withheld any notion of team strength.
+A follow-up asked what happens when the model gets proper ratings built
+from the same dataset, still with no xG, no external data and no
+SPI-derived columns.
+
+The ratings arm adds Elo with home advantage and margin of victory,
+Poisson-style attack and defense ratings, schedule-adjusted form, table
+state and similar extras, 98 features in total, all computed from past
+results with the same strict date cutoff. The set was selected on the
+2021-22 validation season and evaluated on the test set once.
+
+| model | log loss | Brier | RPS | accuracy | log loss vs SPI |
+|---|---|---|---|---|---|
+| SPI | 1.0028 | 0.5997 | 0.2056 | 0.5041 | |
+| TabPFN with own ratings | 1.0067 | 0.6022 | 0.2069 | 0.5035 | +0.0038 [+0.0012, +0.0065] |
+
+Ratings closed most of the deficit, from +0.020 to +0.0038, and nearly
+tied accuracy. The interval is narrow because the two models agree
+closely match by match, so the remaining gap is well measured: SPI
+still leads on all four metrics. What is missing looks like information
+rather than modeling. SPI had squad and player data; this arm had only
+past scorelines.
+
+Gemini Decision 2 told the same story from the other side. It ran only
+on the 1,000-match stratified sample (seed 42), 996 matches after
+cleaning, where SPI scores 0.9955 with 0.516 accuracy. With the raw 27
+features it scored 1.0276 (+0.032), basically unchanged from Decision
+1. With a distilled state of Elo difference, expected goals, league
+base rates and rest, it scored 1.0074 (+0.012, interval [-0.0003,
++0.024], accuracy 0.511). The representation mattered; the model
+generation did not. At this sample size the interval touches zero, so
+the distilled arm supports neither a tie nor a confident loss.
+
+Result files for both follow-up arms, including raw probabilities, are
+in `results/` (`tabpfn_ratings.json`,
+`google_gemini-decision-2_sample.json`). The ratings exploration code is
+not in this repo yet. It was written for exploration, it does not pass
+the repo's lint and type checks, and landing it properly deserves its
+own cleanup rather than a ride-along in a correction.
 
 ## Limitations
 
-- SPI was built with richer inputs (player data, transfer values)
-  that this benchmark deliberately withholds from the challengers.
+- SPI was built with richer inputs (player data, transfer values) that
+  this benchmark deliberately withholds from the challengers.
+- Removing the 50 knockout matches is the cleanest fix available, but
+  it does mean the test set no longer covers those competitions. A
+  declared probability clip would be an alternative; it would not
+  change the ordering.
 - TabICL's context cap and phase 1 features understate it somewhat.
-- Perpetual at its constructor default barely trains (log loss
-  1.3543); the control uses budget 1.0, the setting its documentation
-  recommends once features are ready, still with no tuning.
+- Perpetual at its constructor default barely trains (log loss 1.3543
+  on the full set); the control uses budget 1.0, the setting its
+  documentation recommends once features are ready, still with no
+  tuning.
 - Decision model features are rounded to two decimals in the JSON
-  state. Total decision cost across every run in this project was
-  well under one US dollar.
+  state, and Gemini Decision 2 covers a sample, not the full test set.
+  Total decision cost across every run in this project was well under
+  one US dollar.
 
 ## Run
 
@@ -90,9 +156,12 @@ uv run pytest
 
 TabPFN needs `TABPFN_TOKEN`, the decision models `OPENROUTER_API_KEY`.
 Decision API responses are cached in `results/cache/`, so re-runs cost
-nothing. The decision rows in the table score the full test set;
+nothing. The decision rows in the main table score the full test set;
 `spi_bench.decisions` defaults to a 1,000-match sample for cheap
-iteration and accepts `--sample 11002` for the full run.
+iteration and accepts `--sample 11002` for the full run. Note that
+`spi_bench.calibration` still scores the full test set, so its SPI row
+and its differences against SPI carry the knockout artifact described
+above; the temperatures themselves do not.
 
 ## Data
 
