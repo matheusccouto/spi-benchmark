@@ -13,8 +13,9 @@ paired bootstrap 95% confidence interval for the log loss difference.
 |---|---|---|---|---|---|
 | SPI | 1.0028 | 0.5997 | 0.2056 | 0.5041 | |
 | TabPFN-4, own ratings + past xG | 1.0042 | 0.6006 | 0.2061 | 0.5079 | +0.0014 [-0.0011, +0.0039] |
+| Perpetual (GBM), same 115 features | 1.1528 | 0.6629 | 0.2287 | 0.4809 | +0.1500 [+0.1375, +0.1633] |
 
-The interval includes zero, so neither a win nor a loss can be claimed.
+TabPFN's interval includes zero, so neither a win nor a loss can be claimed.
 
 "Clean" matters. Fifty knockout matches in the test set carry
 `probtie = 0`, because SPI published probabilities of advancement
@@ -22,6 +23,35 @@ there, not of the 90-minute result. Ten drew, each took the maximum
 clipped log loss, and SPI's log loss rose by 0.029 (1.0318 on the full
 11,002, against TabPFN's 1.0040). That apparent TabPFN lead is the
 artifact, not superiority, so those matches come out of the headline.
+
+## Baselines
+
+Perpetual is the classic gradient-boosting control, trained on exactly
+the matrix TabPFN sees, at the documented budget of 1.0 (the constructor
+default barely trains) and with no tuning. It lands far behind on every
+metric. Much of the log loss gap is overconfidence: its average top
+probability is 0.63 against TabPFN's 0.49, and it prices draws at 0.19
+on average. The features alone don't explain TabPFN.
+
+Gemini Decision 2 can't take 115 numeric features sensibly, so it ran on
+a sample with a distilled state instead: Elo difference, expected goals,
+league base rates and rest days, for 1,000 test matches stratified by
+outcome (seed 42), 996 after cleaning. Its row isn't comparable to the
+table above. The comparison that means something is all three models on
+those same 996 matches:
+
+| model, clean sample of 996 | log loss | Brier | RPS | accuracy | log loss vs SPI |
+|---|---|---|---|---|---|
+| SPI | 0.9955 | 0.5949 | 0.2030 | 0.5161 | |
+| TabPFN-4, 115 features | 0.9925 | 0.5931 | 0.2024 | 0.5171 | -0.0030 [-0.0112, +0.0052] |
+| Gemini Decision 2, distilled state | 1.0074 | 0.6014 | 0.2064 | 0.5110 | +0.0119 [+0.0003, +0.0241] |
+
+A decision model judging eight numbers per match gets within about 0.012
+of SPI, but the interval is wide at this sample size and TabPFN, which
+trains on the past rather than judging one match at a time, stays ahead
+of it. `results/gemini_decision2_distilled.jsonl` holds the exact state
+sent for each match and the raw response; the prompt is in
+`spi_bench/baselines.py`, which scores that record without calling an API.
 
 ## Method
 
@@ -68,6 +98,7 @@ alternative; it wouldn't change the ordering.
 ```bash
 uv sync
 TABPFN_TOKEN=... uv run python -m spi_bench.run
+uv run python -m spi_bench.baselines  # Perpetual locally, Gemini from cache
 uv run pytest
 ```
 

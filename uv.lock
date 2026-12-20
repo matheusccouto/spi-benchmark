@@ -349,6 +349,23 @@ wheels = [
 ]
 
 [[package]]
+name = "perpetual"
+version = "2.6.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0e/89/d74ec30ba01028409b66fa7119e2915e7f314d638fa1a9ed5f42a570a43f/perpetual-2.6.2.tar.gz", hash = "sha256:860b5072b7c0041cffceac95904af884631b2fb98996cba19020205b2dd81971", size = 952077, upload-time = "2026-12-14T13:14:59.462Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f5/e0/16101a79ef867a18d931616fdc38ddaffb94b2717421fd9a6ee809586ef0/perpetual-2.6.2-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:f72a82892297dde118ebfcec2a59155987acaeacb7ea56e949f548065ac64cc7", size = 1031898, upload-time = "2026-12-14T13:14:46.271Z" },
+    { url = "https://files.pythonhosted.org/packages/70/8a/dda9aefbb9856afefdbd72dbe65eca83ead376d35e7c12126bb6ab6526d9/perpetual-2.6.2-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:8ef6a37ed1d157ebda76460a8db93d331fa5ff6f95b454f1d8858e0856768229", size = 923109, upload-time = "2026-12-14T13:14:47.691Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/10/6528524fdbc5922b59fcf168b3c3b6dfe1e6a0319bbcd88746636715ebc5/perpetual-2.6.2-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:50942dc31d69fb151ef1707a8881d68e3a55db4e51ebb6b87b725c6f894e4d0c", size = 979528, upload-time = "2026-12-14T13:14:49.073Z" },
+    { url = "https://files.pythonhosted.org/packages/06/72/6fd361db690f0aa12a34a0e91c855b7ab29cb3736e5922feb2dabf3b2e76/perpetual-2.6.2-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f78c879139c762c0269d9268edcc299eddceea4174dbce4c4f3099067a1959ce", size = 1078870, upload-time = "2026-12-14T13:14:50.688Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/fd/af0a9ac82b56e69263a55e02ed685c2288d8a76d2816a7b23fc4ee81ac0e/perpetual-2.6.2-cp314-cp314-win_amd64.whl", hash = "sha256:ca8ca7e6dfa7a1400006addf2bf566e2d3e28d78496a6fd2e5fd71e27ec28cbe", size = 960295, upload-time = "2026-12-14T13:14:52.104Z" },
+]
+
+[[package]]
 name = "platformdirs"
 version = "4.14.10"
 source = { registry = "https://pypi.org/simple" }
@@ -682,6 +699,7 @@ source = { editable = "." }
 dependencies = [
     { name = "numpy" },
     { name = "pandas" },
+    { name = "perpetual" },
     { name = "tabpfn-client" },
 ]
 
@@ -696,6 +714,7 @@ dev = [
 requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.0" },
+    { name = "perpetual", specifier = ">=2.6.2" },
     { name = "tabpfn-client", specifier = ">=0.11.5" },
 ]
 
