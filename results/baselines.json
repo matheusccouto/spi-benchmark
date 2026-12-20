@@ -1,0 +1,74 @@
+{
+  "perpetual": {
+    "model": "PerpetualBooster, objective LogLoss, budget 1.0, no tuning",
+    "features": "the same frozen 115 features as TabPFN",
+    "clean": {
+      "n": 10952,
+      "log_loss": 1.1528378938154928,
+      "brier": 0.662926990021995,
+      "rps": 0.22866963244286836,
+      "accuracy": 0.4809167275383492,
+      "log_loss_diff_vs_spi": {
+        "mean": 0.1499983813140456,
+        "ci95": [
+          0.13750586482725916,
+          0.1633301571330769
+        ]
+      }
+    },
+    "full": {
+      "n": 11002,
+      "log_loss": 1.1525881368635718,
+      "brier": 0.6628648682162144,
+      "rps": 0.2286948921161375,
+      "accuracy": 0.48082166878749316
+    }
+  },
+  "gemini_decision_2": {
+    "model": "google/gemini-decision-2 (served as google/gemini-decision-2-20261215)",
+    "sample": "1,000 test matches stratified by outcome, seed 42; 996 after cleaning",
+    "state": "distilled: Elo difference, expected goals, league base rates, rest days",
+    "instructions": "Predict the result of a soccer match from summary team ratings built only from past results. elo_diff is the home team's Elo rating minus the away team's, with home advantage already included: 0 means the teams are evenly matched, +100 corresponds to roughly a 64% expected score for the home team counting a draw as half a win, +200 to roughly 76%, and negative values favor the away team by the same scale. expected_goals_home and expected_goals_away are the goals each team is expected to score, from online attack and defense ratings combined with the league's scoring level; a typical match is around 1.45 for the home team and 1.12 for the away team. league_home_win_rate, league_draw_rate and league_avg_goals describe the league so far this season. home_rest_days and away_rest_days are days since each team's previous match, capped at 30. Soccer is low-scoring, so draws are common even when one team is clearly stronger. Return calibrated probabilities: avoid 0 or 1 unless an outcome is nearly certain.",
+    "options": {
+      "home": "the home team wins the match",
+      "draw": "the match ends in a draw",
+      "away": "the away team wins the match"
+    },
+    "record": "results/gemini_decision2_distilled.jsonl (state sent, raw response)",
+    "clean_sample": {
+      "n": 996,
+      "spi": {
+        "log_loss": 0.995479816840021,
+        "brier": 0.5948724067068274,
+        "rps": 0.20304622213855422,
+        "accuracy": 0.5160642570281124
+      },
+      "tabpfn": {
+        "log_loss": 0.9924661218840665,
+        "brier": 0.593066960614893,
+        "rps": 0.20240303229511697,
+        "accuracy": 0.5170682730923695,
+        "log_loss_diff_vs_spi": {
+          "mean": -0.003013694955954527,
+          "ci95": [
+            -0.011247853920478711,
+            0.005182837665398594
+          ]
+        }
+      },
+      "gemini": {
+        "log_loss": 1.007379851157564,
+        "brier": 0.6014032447467421,
+        "rps": 0.20639666690724215,
+        "accuracy": 0.5110441767068273,
+        "log_loss_diff_vs_spi": {
+          "mean": 0.011900034317542873,
+          "ci95": [
+            0.0002509581718124015,
+            0.024078620401570543
+          ]
+        }
+      }
+    }
+  }
+}
